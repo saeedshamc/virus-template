@@ -6,10 +6,13 @@
 # Safety features:
 #   - Never persists: nothing touches autostart or system config.
 #   - Auto-releases after DURATION seconds.
+#   - `--restore` re-enables devices saved by a previous run that was
+#     killed hard (for example with `kill -9`).
 #
 # Requires: python3, xinput, and an X11 session.
 # Run it only in a VM or a test machine.
 
+import os
 import subprocess
 import sys
 import time
@@ -57,7 +60,42 @@ def set_devices(enabled: bool) -> None:
             print(f"Warning: could not {action} device {dev_id} ({name})")
 
 
+def duration_text(seconds: int) -> str:
+    if seconds >= 60 and seconds % 60 == 0:
+        return f"{seconds // 60} minutes"
+    return f"{seconds} seconds"
+
+
+def restore() -> None:
+    """Re-enable devices recorded in STATE_FILE by a previous run."""
+    if not os.path.exists(STATE_FILE):
+        print("No saved state file found.")
+        return
+
+    restored = 0
+    with open(STATE_FILE) as f:
+        for line in f:
+            parts = line.rstrip("\n").split("\t", 1)
+            if not parts or not parts[0]:
+                continue
+            try:
+                subprocess.run(["xinput", "enable", parts[0]], check=True)
+                restored += 1
+            except subprocess.CalledProcessError:
+                print(f"Warning: could not enable device {parts[0]}")
+            except FileNotFoundError:
+                print("xinput not found. Install it: sudo apt install xinput")
+                sys.exit(1)
+
+    os.remove(STATE_FILE)
+    print(f"Re-enabled {restored} devices.")
+
+
 def main() -> None:
+    if len(sys.argv) > 1 and sys.argv[1] == "--restore":
+        restore()
+        return
+
     try:
         devices = [d for d in list_devices() if is_input_device(d[1])]
     except (subprocess.CalledProcessError, FileNotFoundError):
@@ -73,7 +111,7 @@ def main() -> None:
             f.write(f"{dev_id}\t{name}\n")
 
     set_devices(enabled=False)
-    print(f"Input blocked for {DURATION // 60} minutes on {len(devices)} devices.")
+    print(f"Input blocked for {duration_text(DURATION)} on {len(devices)} devices.")
 
     try:
         time.sleep(DURATION)
@@ -81,8 +119,6 @@ def main() -> None:
         set_devices(enabled=True)
         print("Input released.")
         try:
-            import os
-
             os.remove(STATE_FILE)
         except OSError:
             pass

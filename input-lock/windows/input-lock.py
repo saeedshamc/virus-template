@@ -29,20 +29,40 @@ def block_input(block: bool) -> bool:
     return bool(user32.BlockInput(block))
 
 
-def show_overlay(remaining: int) -> None:
+def duration_text(seconds: int) -> str:
+    if seconds >= 60 and seconds % 60 == 0:
+        return f"{seconds // 60} minutes"
+    return f"{seconds} seconds"
+
+
+def show_overlay(duration: int) -> None:
     root = tk.Tk()
     root.attributes("-fullscreen", True)
     root.attributes("-topmost", True)
     root.configure(bg="black")
     label = tk.Label(
         root,
-        text=f"Input locked.\nRemaining: {remaining} seconds",
+        text="Input locked.",
         fg="white",
         bg="black",
         font=("Consolas", 32),
     )
     label.pack(expand=True)
-    root.after(remaining * 1000, root.destroy)
+
+    remaining = duration
+
+    def tick() -> None:
+        nonlocal remaining
+        if remaining <= 0:
+            root.destroy()
+            return
+        label.config(
+            text=f"Input locked.\nRemaining: {remaining} seconds"
+        )
+        remaining -= 1
+        root.after(1000, tick)
+
+    tick()
     root.mainloop()
 
 
@@ -51,7 +71,7 @@ def main() -> None:
         print("BlockInput failed. Run as administrator or on the console session.")
         sys.exit(1)
 
-    print(f"Input blocked for {DURATION // 60} minutes.")
+    print(f"Input blocked for {duration_text(DURATION)}.")
 
     try:
         # Keep the overlay on the thread that owns the Tk mainloop.

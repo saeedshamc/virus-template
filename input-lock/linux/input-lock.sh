@@ -3,6 +3,9 @@
 # Disables all pointer and keyboard devices via `xinput` for a fixed
 # duration, then automatically re-enables them. No persistence.
 #
+# If the script is killed hard (for example with `kill -9`), re-enable
+# the devices later with: python3 input-lock.py --restore
+#
 # Requires: xinput and an X11 session.
 # Run it only in a VM or a test machine.
 
@@ -40,6 +43,12 @@ fi
 
 count=$(wc -l < "$STATE_FILE")
 
+if [ $((DURATION % 60)) -eq 0 ]; then
+    duration_text="$((DURATION / 60)) minutes"
+else
+    duration_text="$DURATION seconds"
+fi
+
 # Always re-enable on exit, interrupt, or termination
 cleanup() {
     while IFS=$'\t' read -r dev_id _; do
@@ -55,5 +64,5 @@ while IFS=$'\t' read -r dev_id _; do
     xinput disable "$dev_id" 2>/dev/null
 done < "$STATE_FILE"
 
-echo "Input blocked for $((DURATION / 60)) minutes on $count devices."
+echo "Input blocked for $duration_text on $count devices."
 sleep "$DURATION"

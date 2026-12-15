@@ -25,8 +25,14 @@ if (-not [InputLock]::BlockInput($true)) {
     exit 1
 }
 
-Write-Host "Input blocked for $($DURATION / 60) minutes."
-Write-Host "Press Ctrl+C to stop waiting (input still releases on timeout only)."
+if (($DURATION % 60) -eq 0) {
+    $durationText = "$($DURATION / 60) minutes"
+} else {
+    $durationText = "$DURATION seconds"
+}
+
+Write-Host "Input blocked for $durationText."
+Write-Host "To recover early, press Ctrl+Alt+Del, open Task Manager, and end this PowerShell process."
 
 try {
     Start-Sleep -Seconds $DURATION
