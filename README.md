@@ -25,6 +25,7 @@ virus-template/
 | نوع | پوشه | زبان‌ها |
 | --- | --- | --- |
 | فورک بمب | [fork-bomb](fork-bomb/) | Windows: `bat`, `ps1`, `py` / Linux: `sh`, `py` |
+| قفل ورودی موقت | [input-lock](input-lock/) | Windows: `py`, `ps1` / Linux: `py`, `sh` (X11) |
 
 ## هشدار
 
